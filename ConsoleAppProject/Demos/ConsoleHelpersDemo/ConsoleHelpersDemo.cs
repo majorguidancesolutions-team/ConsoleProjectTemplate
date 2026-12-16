@@ -4,9 +4,14 @@ using Microsoft.Extensions.Options;
 
 namespace ConsoleAppProject.Demos.ConsoleHelpersDemo;
 
-public sealed class ConsoleHelpersDemo(IOptions<AppOptions> options)
+public sealed class ConsoleHelpersDemo
 {
-    private readonly int _lineLength = options.Value.LineLength;
+    private readonly int _lineLength;
+
+    public ConsoleHelpersDemo(IOptions<AppOptions> options)
+    {
+        _lineLength = options.Value.LineLength;
+    }
 
     public void ShowFormattedMessages()
     {

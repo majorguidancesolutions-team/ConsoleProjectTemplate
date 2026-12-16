@@ -7,19 +7,33 @@ using Microsoft.Extensions.Options;
 
 namespace ConsoleAppProject;
 
-public sealed class Application(
-    MainMenu mainMenu,
-    MenuRunner menuRunner,
-    IOptions<AppOptions> appOptions,
-    LoggingOptions loggingOptions,
-    IHostEnvironment environment,
-    ILogger<Application> logger)
+public sealed class Application
 {
-    private readonly AppOptions _options = appOptions.Value;
+    private readonly MainMenu _mainMenu;
+    private readonly MenuRunner _menuRunner;
+    private readonly AppOptions _options;
+    private readonly LoggingOptions _loggingOptions;
+    private readonly IHostEnvironment _environment;
+    private readonly ILogger<Application> _logger;
+
+    public Application(MainMenu mainMenu,
+                       MenuRunner menuRunner,
+                       IOptions<AppOptions> appOptions,
+                       LoggingOptions loggingOptions,
+                       IHostEnvironment environment,
+                       ILogger<Application> logger)
+    {
+        _mainMenu = mainMenu;
+        _menuRunner = menuRunner;
+        _options = appOptions.Value;
+        _loggingOptions = loggingOptions;
+        _environment = environment;
+        _logger = logger;
+    }
 
     public async Task RunAsync()
     {
-        logger.LogInformation("{AppName} starting in {Environment}", _options.Name, environment.EnvironmentName);
+        _logger.LogInformation("{AppName} starting in {Environment}", _options.Name, _environment.EnvironmentName);
 
         if (_options.ShowStartupBanner)
         {
@@ -28,24 +42,24 @@ public sealed class Application(
 
         try
         {
-            await menuRunner.RunAsync(mainMenu);
+            await _menuRunner.RunAsync(_mainMenu);
         }
         catch (EndOfStreamException)
         {
-            logger.LogWarning("Console input ended; exiting.");
+            _logger.LogWarning("Console input ended; exiting.");
         }
 
         Console.WriteLine($"Thank you for using {_options.Name}");
-        logger.LogInformation("{AppName} exiting", _options.Name);
+        _logger.LogInformation("{AppName} exiting", _options.Name);
     }
 
     private void ShowBanner()
     {
         var lines = new List<string>
         {
-            $"Environment:     {environment.EnvironmentName}",
-            $"Console logging: {(loggingOptions.ToConsole ? "ON" : "OFF")}",
-            $"File logging:    {(loggingOptions.ToFile ? loggingOptions.FilePath : "OFF")}",
+            $"Environment:     {_environment.EnvironmentName}",
+            $"Console logging: {(_loggingOptions.ToConsole ? "ON" : "OFF")}",
+            $"File logging:    {(_loggingOptions.ToFile ? _loggingOptions.FilePath : "OFF")}",
         };
 
         Console.WriteLine(OutputHelpers.BoxedListWithTitle(_options.Name, lines, Math.Max(_options.LineLength, 60)));

@@ -8,8 +8,17 @@ namespace ConsoleAppProject.Menus;
 /// <summary>
 /// Displays menus and runs the chosen items until the user picks Exit (top level) or Back (submenus).
 /// </summary>
-public sealed class MenuRunner(IOptions<AppOptions> options, ILogger<MenuRunner> logger)
+public sealed class MenuRunner
 {
+    private readonly AppOptions _options;
+    private readonly ILogger<MenuRunner> _logger;
+
+    public MenuRunner(IOptions<AppOptions> options, ILogger<MenuRunner> logger)
+    {
+        _options = options.Value;
+        _logger = logger;
+    }
+
     public Task RunAsync(Menu menu) => RunAsync(menu, isRoot: true);
 
     private async Task RunAsync(Menu menu, bool isRoot)
@@ -20,7 +29,7 @@ public sealed class MenuRunner(IOptions<AppOptions> options, ILogger<MenuRunner>
             var labels = items.Select(i => i.Label).Append(isRoot ? "Exit" : "Back").ToList();
 
             ClearScreen();
-            var menuText = MenuGenerator.GenerateMenu(menu.Title, menu.Prompt, labels, options.Value.LineLength);
+            var menuText = MenuGenerator.GenerateMenu(menu.Title, menu.Prompt, labels, _options.LineLength);
             var choice = InputHelpers.GetInputAsInt(menuText, min: 1, max: labels.Count);
 
             if (choice == labels.Count)
@@ -42,7 +51,7 @@ public sealed class MenuRunner(IOptions<AppOptions> options, ILogger<MenuRunner>
 
     private async Task RunItemAsync(Menu menu, MenuItem item)
     {
-        logger.LogDebug("Running {Menu} > {Item}", menu.Title, item.Label);
+        _logger.LogDebug("Running {Menu} > {Item}", menu.Title, item.Label);
         try
         {
             await item.Action!();
@@ -50,7 +59,7 @@ public sealed class MenuRunner(IOptions<AppOptions> options, ILogger<MenuRunner>
         catch (Exception ex) when (ex is not EndOfStreamException)
         {
             // A failing demo shouldn't take down the whole app.
-            logger.LogError(ex, "{Menu} > {Item} failed", menu.Title, item.Label);
+            _logger.LogError(ex, "{Menu} > {Item} failed", menu.Title, item.Label);
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
     }

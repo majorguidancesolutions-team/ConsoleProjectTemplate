@@ -46,14 +46,21 @@ Uninstall with `dotnet new uninstall C:\path\to\ConsoleProjectTemplate`.
 2. Add a class that extends `DemoMenu`:
 
     ```csharp
-    public sealed class MyDemoMenu(MyDemo demo) : DemoMenu
+    public sealed class MyDemoMenu : DemoMenu
     {
+        private readonly MyDemo _demo;
+
+        public MyDemoMenu(MyDemo demo)
+        {
+            _demo = demo;
+        }
+
         public override string Title => "My Demo";
 
         public override IEnumerable<MenuItem> GetItems() =>
         [
-            new("Do something", demo.DoSomething),          // void method
-            new("Do something async", demo.DoSomethingAsync), // Task-returning method
+            new("Do something", _demo.DoSomething),          // void method
+            new("Do something async", _demo.DoSomethingAsync), // Task-returning method
         ];
     }
     ```

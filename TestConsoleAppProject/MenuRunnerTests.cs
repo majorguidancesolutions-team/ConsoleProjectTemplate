@@ -79,12 +79,24 @@ public class MenuRunnerTests : ConsoleTestBase
         await Should.ThrowAsync<EndOfStreamException>(() => _runner.RunAsync(new TestMenu()));
     }
 
-    private sealed class TestMenu(string title, params MenuItem[] items) : Menu
+    private sealed class TestMenu : Menu
     {
-        public TestMenu(params MenuItem[] items) : this("Test", items) { }
+        private readonly string _title;
+        private readonly MenuItem[] _items;
 
-        public override string Title => title;
+        public TestMenu(params MenuItem[] items)
+            : this("Test", items)
+        {
+        }
 
-        public override IEnumerable<MenuItem> GetItems() => items;
+        public TestMenu(string title, params MenuItem[] items)
+        {
+            _title = title;
+            _items = items;
+        }
+
+        public override string Title => _title;
+
+        public override IEnumerable<MenuItem> GetItems() => _items;
     }
 }
