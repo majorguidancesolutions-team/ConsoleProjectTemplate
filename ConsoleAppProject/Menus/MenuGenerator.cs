@@ -1,34 +1,41 @@
-﻿using System.Text;
+using System.Text;
 
 namespace ConsoleAppProject.Menus;
 
-public class MenuGenerator
+public static class MenuGenerator
 {
-    public static string GenerateMenu(string menuHeader, string menuPrompt, string[] menuLines, int lineLength)
+    /// <summary>
+    /// Builds the text of a numbered menu.
+    /// </summary>
+    /// <example>
+    /// <code>
+    /// ****************************************
+    /// Main Menu
+    /// ****************************************
+    /// * Please select an option
+    /// ----------------------------------------
+    /// 1] Console Helpers
+    /// 2] Exit
+    /// ****************************************
+    /// </code>
+    /// </example>
+    public static string GenerateMenu(string header, string prompt, List<string> options, int lineLength)
     {
-        var sb = new StringBuilder();
-        //Header
-        sb.AppendLine(new string('*', lineLength));
-        sb.AppendLine(menuHeader);
-        sb.AppendLine(new string('*', lineLength));
-        //prompt
-        sb.AppendLine($"* {menuPrompt}");
-        sb.AppendLine(new string('-', lineLength));
-        //menu
-        int i = 1;
-        foreach (var line in menuLines)
-        {
-            sb.AppendLine($"{i++}] {line}");
-        }
-        sb.AppendLine(new string('*', Application.LINE_LENGTH));
-        return sb.ToString();
-    }
+        string stars = new string('*', lineLength);
+        string dashes = new string('-', lineLength);
 
-    public static string GenerateMenu(string menuHeader
-                                            , string menuPrompt
-                                            , List<string> menuOptions
-                                            , int lineLength)
-    {
-        return GenerateMenu(menuHeader, menuPrompt, menuOptions.ToArray(), lineLength);
+        StringBuilder sb = new StringBuilder();
+        sb.AppendLine(stars);
+        sb.AppendLine(header);
+        sb.AppendLine(stars);
+        sb.AppendLine($"* {prompt}");
+        sb.AppendLine(dashes);
+        for (int i = 0; i < options.Count; i++)
+        {
+            int optionNumber = i + 1;
+            sb.AppendLine($"{optionNumber}] {options[i]}");
+        }
+        sb.AppendLine(stars);
+        return sb.ToString();
     }
 }

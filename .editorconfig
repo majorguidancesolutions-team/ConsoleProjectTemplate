@@ -1,0 +1,81 @@
+# Code style for this template.
+#
+# This template is used to teach entry-level programming, so these settings stop Visual Studio
+# (and other editors) from suggesting newer shorthand forms that beginners find hard to read,
+# and instead suggest the plain, explicit forms. See "Code Style" in README.md.
+
+root = true
+
+[*]
+indent_style = space
+insert_final_newline = true
+
+[*.cs]
+indent_size = 4
+
+# ----- Program structure -----
+
+# Use an explicit Program class with static Main (no top-level statements)
+csharp_style_prefer_top_level_statements = false:warning
+
+# Use normal constructors and fields (no primary constructors)
+csharp_style_prefer_primary_constructors = false:warning
+
+# file-scoped namespaces: "namespace MyApp;"
+csharp_style_namespace_declarations = file_scoped:suggestion
+
+# ----- Full bodies with braces, not "=>" -----
+
+csharp_style_expression_bodied_methods = false:warning
+csharp_style_expression_bodied_constructors = false:warning
+csharp_style_expression_bodied_operators = false:warning
+csharp_style_expression_bodied_properties = false:warning
+csharp_style_expression_bodied_indexers = false:warning
+csharp_style_expression_bodied_accessors = false:warning
+csharp_style_expression_bodied_local_functions = false:warning
+# Short lambdas like "x => x.Name" are still allowed
+csharp_style_expression_bodied_lambdas = true:silent
+
+# Always use braces, even for one-line if/for/while bodies
+csharp_prefer_braces = true:warning
+
+# ----- Write types out -----
+
+# Prefer "int count = 0;" over "var count = 0;"
+csharp_style_var_for_built_in_types = false:suggestion
+csharp_style_var_when_type_is_apparent = false:suggestion
+csharp_style_var_elsewhere = false:suggestion
+
+# Prefer "new List<string>()" over "new()"
+csharp_style_implicit_object_creation_when_type_is_apparent = false:warning
+
+# Prefer "new List<string>()" and .Add(...) over "[ ... ]" collection expressions and { } initializers
+dotnet_style_prefer_collection_expression = never:warning
+dotnet_style_collection_initializer = false:silent
+dotnet_style_object_initializer = false:silent
+
+# Declare "out" variables on their own line before the call
+csharp_style_inlined_variable_declaration = false:silent
+
+# ----- Plain if/else instead of compressed operators -----
+
+# Don't suggest turning if/else into "condition ? a : b"
+dotnet_style_prefer_conditional_expression_over_assignment = false:silent
+dotnet_style_prefer_conditional_expression_over_return = false:silent
+
+# Don't suggest "??", "?.", "?? throw" or "handler?.Invoke()"
+dotnet_style_coalesce_expression = false:silent
+dotnet_style_null_propagation = false:silent
+csharp_style_throw_expression = false:silent
+csharp_style_conditional_delegate_call = false:silent
+
+# Don't suggest pattern matching ("is not null", "is { ... }", switch expressions)
+csharp_style_prefer_pattern_matching = false:silent
+csharp_style_prefer_not_pattern = false:silent
+csharp_style_pattern_matching_over_is_with_cast_check = false:silent
+csharp_style_pattern_matching_over_as_with_null_check = false:silent
+csharp_style_prefer_switch_expression = false:silent
+
+# Prefer "items[items.Length - 1]" over "items[^1]", and Substring over "text[1..3]"
+csharp_style_prefer_index_operator = false:silent
+csharp_style_prefer_range_operator = false:silent

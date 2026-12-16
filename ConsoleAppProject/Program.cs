@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Configuration;
+using ConsoleAppProject.Configuration;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Serilog;
@@ -9,76 +10,63 @@ public class Program
 {
     public static async Task Main(string[] args)
     {
-        var env = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? string.Empty;
-        var logConsole = Environment.GetEnvironmentVariable("LOG_TO_CONSOLE") ?? "false";
-        var logFile = Environment.GetEnvironmentVariable("LOG_TO_FILE") ?? "false";
-        var logToConsole = logConsole.Equals("true", StringComparison.OrdinalIgnoreCase);
-        var logToFile = logFile.Equals("true", StringComparison.OrdinalIgnoreCase);
-        var timeStamp = DateTime.Now.ToString("yyyyMMddHHmmss");
-        var appSettingsFile = string.IsNullOrWhiteSpace(env)
-            ? "appsettings.json"
-            : $"appsettings.{env}.json";
+        // The builder loads configuration in this order (later sources override earlier ones):
+        // appsettings.json, appsettings.{Environment}.json, user secrets (Development only),
+        // environment variables, and command-line arguments.
+        HostApplicationBuilder builder = Host.CreateApplicationBuilder(args);
 
-        if (logToFile)
+        LoggingOptions loggingOptions = ReadLoggingOptions(builder.Configuration);
+        Log.Logger = CreateLogger(builder.Configuration, loggingOptions);
+
+        try
         {
-            SetupLogging(env, logToConsole, timeStamp);
+            builder.Services.AddSerilog();
+            builder.Services.AddSingleton(loggingOptions);
+            ServiceRegistration.AddApplicationServices(builder.Services, builder.Configuration);
+
+            using IHost host = builder.Build();
+
+            Application app = host.Services.GetRequiredService<Application>();
+            await app.RunAsync();
         }
-
-        var host = Host.CreateDefaultBuilder(args)
-            .UseSerilog()
-            .ConfigureAppConfiguration((context, config) =>
-            {
-                var env = context.HostingEnvironment;
-                config.AddJsonFile($"appsettings.{env.EnvironmentName}.json", optional: true);
-                config.AddEnvironmentVariables();
-                config.AddUserSecrets<Program>();
-            })
-            .ConfigureServices((context, services) =>
-            {
-                // Add other services here if needed
-                services.AddTransient<Application>();
-            }).Build();
-
-        // Banner for current config
-        Console.WriteLine("--------------------------------------------------");
-        Console.WriteLine($"Environment:     {env}");
-        Console.WriteLine($"Console logging: {(logToConsole ? "ON" : "OFF")}");
-        Console.WriteLine($"Log file:        {GetLogPath(timeStamp)}");
-        Console.WriteLine("--------------------------------------------------");
-        Console.WriteLine("Press any key to continue");
-        Console.ReadKey();
-
-        using var scope = host.Services.CreateScope();
-        var app = scope.ServiceProvider.GetRequiredService<Application>();
-        await app.DoWork();
-
-        if (logToFile)
+        finally
         {
+            // Make sure every log message is written before the program ends.
             Log.CloseAndFlush();
         }
     }
 
-    private static void SetupLogging(string env, bool logToConsole, string timeStamp)
+    private static LoggingOptions ReadLoggingOptions(IConfiguration configuration)
     {
-        var logPath = GetLogPath(timeStamp);
-        var loggerConfig = new LoggerConfiguration()
-            .MinimumLevel.Debug()
-            .WriteTo.File(logPath, rollingInterval: RollingInterval.Day);
-
-        Log.Logger = loggerConfig.CreateLogger();
-        if (logToConsole)
+        IConfigurationSection section = configuration.GetSection(LoggingOptions.SectionName);
+        LoggingOptions? options = section.Get<LoggingOptions>();
+        if (options == null)
         {
-            loggerConfig = loggerConfig.WriteTo.Console();
+            options = new LoggingOptions();
         }
+
+        string fileName = "log-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".txt";
+        options.FilePath = Path.GetFullPath(Path.Combine(options.Directory, fileName));
+        return options;
     }
 
-    private static string GetLogPath(string timeStamp)
+    private static Serilog.ILogger CreateLogger(IConfiguration configuration, LoggingOptions options)
     {
-        var directory = @"C:\Logs";
-        if (!Directory.Exists(directory))
+        LoggerConfiguration loggerConfig = new LoggerConfiguration();
+
+        // Minimum levels (and any extra sinks) come from the "Serilog" section of appsettings.json.
+        loggerConfig.ReadFrom.Configuration(configuration);
+
+        if (options.ToConsole)
         {
-            Directory.CreateDirectory(directory);
+            loggerConfig.WriteTo.Console();
         }
-        return $@"{directory}\logfile_{timeStamp}.txt"; 
+
+        if (options.ToFile)
+        {
+            loggerConfig.WriteTo.File(options.FilePath);
+        }
+
+        return loggerConfig.CreateLogger();
     }
 }

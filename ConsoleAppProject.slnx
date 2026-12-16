@@ -1,8 +1,14 @@
 <Solution>
   <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path=".gitignore" />
     <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path="README.md" />
   </Folder>
   <Project Path="ConsoleAppProject/ConsoleAppProject.csproj" />
   <Project Path="ConsoleHelpers/ConsoleHelpers.csproj" Id="23e21561-dba0-435a-86f9-95181d94d999" />
+  <Project Path="TestConsoleAppProject/TestConsoleAppProject.csproj" />
   <Project Path="TestConsoleHelpers/TestConsoleHelpers.csproj" Id="550f2f44-1aec-4261-a863-2775a1f520cf" />
 </Solution>

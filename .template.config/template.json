@@ -1,0 +1,51 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Brian L. Gorman",
+  "classifications": [ "Console", "Demo" ],
+  "identity": "ConsoleProjectTemplate.DemoConsole",
+  "name": "Demo Console App",
+  "description": "A .NET 11 console app with an auto-discovering demo menu system, Generic Host (configuration, DI, Serilog), ConsoleHelpers library, and xUnit tests.",
+  "shortName": "demo-console",
+  "tags": {
+    "language": "C#",
+    "type": "solution"
+  },
+  "sourceName": "ConsoleAppProject",
+  "preferNameDirectory": true,
+  "symbols": {
+    "title": {
+      "type": "parameter",
+      "datatype": "text",
+      "description": "Display name shown in the startup banner and goodbye message.",
+      "defaultValue": "Console Demo",
+      "replaces": "Console Project Template"
+    }
+  },
+  "guids": [
+    "122e8dd7-5873-4a00-b805-cf395c2cdc49",
+    "23e21561-dba0-435a-86f9-95181d94d999",
+    "550f2f44-1aec-4261-a863-2775a1f520cf"
+  ],
+  "sources": [
+    {
+      "modifiers": [
+        {
+          "exclude": [
+            ".git/**",
+            ".vs/**",
+            ".vscode/**",
+            ".idea/**",
+            ".template.config/**",
+            "**/[Bb]in/**",
+            "**/[Oo]bj/**",
+            "**/logs/**",
+            "**/TestResults/**",
+            "**/*.user",
+            "**/*.filelist",
+            "**/*.lock.json"
+          ]
+        }
+      ]
+    }
+  ]
+}

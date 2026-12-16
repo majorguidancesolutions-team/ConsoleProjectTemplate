@@ -1,43 +1,45 @@
-﻿using ConsoleHelpers;
-
 namespace ConsoleAppProject.Menus;
 
-public class MainMenu : BaseMenu
+/// <summary>
+/// The top-level menu. It shows one choice for every <see cref="DemoMenu"/> in the project,
+/// so you don't need to edit this file when you add a demo.
+/// </summary>
+public class MainMenu : Menu
 {
-    private ConsoleHelpersDemonstrationsMenu _consoleHelpersDemoMenu;
+    private readonly List<DemoMenu> _demos;
 
-    public MainMenu()
+    public MainMenu(IEnumerable<DemoMenu> demos)
     {
-        _consoleHelpersDemoMenu = new ConsoleHelpersDemonstrationsMenu();
+        _demos = new List<DemoMenu>(demos);
+        _demos.Sort(CompareDemos);
     }
 
-    public override async Task<bool> HandleMenuChoiceAsync(int choice)
+    public override string Title
     {
-        IAsyncDemo nextDemo = _consoleHelpersDemoMenu;
-        string title = "Console Helpers Demonstrations";
-        switch (choice)
+        get
         {
-            case 1:
-                nextDemo = _consoleHelpersDemoMenu;
-                title = "Console Helpers Demonstrations";
-                break;
-            case 2:
-            //add additional menus here, and break out:
-            //title = "Other Menu";
-            default:
-                return false;
+            return "Main Menu";
         }
-
-        await nextDemo.ShowAsync(title);
-
-        Console.WriteLine("Press any key to continue...");
-        Console.ReadKey();
-        return true;
     }
 
-    //get menu options
-    public override List<string> MenuOptions() => new List<string>() {
-            "Console Helpers Demo",
-            "Exit"
-    };
+    public override List<MenuItem> GetItems()
+    {
+        List<MenuItem> items = new List<MenuItem>();
+        foreach (DemoMenu demo in _demos)
+        {
+            items.Add(new MenuItem(demo));
+        }
+        return items;
+    }
+
+    // Sorts by Order first, then alphabetically by Title.
+    private static int CompareDemos(DemoMenu first, DemoMenu second)
+    {
+        int result = first.Order.CompareTo(second.Order);
+        if (result == 0)
+        {
+            result = string.Compare(first.Title, second.Title, StringComparison.OrdinalIgnoreCase);
+        }
+        return result;
+    }
 }
