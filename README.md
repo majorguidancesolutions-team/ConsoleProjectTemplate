@@ -100,7 +100,7 @@ This template is used to teach entry-level programming, so the code is written t
 - Plain `foreach`/`for` loops and `if`/`else` instead of LINQ, `?:` chains, `??` or pattern matching.
 - Named methods instead of inline lambdas, and one class per file.
 
-Please keep new code in the same style.
+Please keep new code in the same style. The `.editorconfig` file at the root enforces most of these rules in Visual Studio, VS Code and Rider: the editor stops suggesting the shorthand forms and flags them if they're used. Run `dotnet build -p:EnforceCodeStyleInBuild=true` to check the whole solution from the command line.
 
 ---
 
