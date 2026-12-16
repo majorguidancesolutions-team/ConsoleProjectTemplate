@@ -1,32 +1,54 @@
-﻿using ConsoleAppProject.Menus;
-using Microsoft.Extensions.Configuration;
+using ConsoleAppProject.Configuration;
+using ConsoleAppProject.Menus;
+using ConsoleHelpers;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace ConsoleAppProject;
 
-public class Application
+public sealed class Application(
+    MainMenu mainMenu,
+    MenuRunner menuRunner,
+    IOptions<AppOptions> appOptions,
+    LoggingOptions loggingOptions,
+    IHostEnvironment environment,
+    ILogger<Application> logger)
 {
-    private readonly MainMenu _menu;
-    private readonly IConfiguration _configuration;
-    public const int LINE_LENGTH = 40;
-    private readonly ILogger<Application> _logger;
-    public Application(IConfiguration configuration, ILogger<Application> logger)
-    {
-        _menu = new MainMenu();
-        _configuration = configuration;
-        _logger = logger;
+    private readonly AppOptions _options = appOptions.Value;
 
-        var itWorks = _configuration["Test:Setting1"];
-        Console.WriteLine($"Configuration Test in Application: ItWorks = {itWorks}");
-        _logger.LogInformation("Application initialized with configuration setting ItWorks = {ItWorks}", itWorks);
+    public async Task RunAsync()
+    {
+        logger.LogInformation("{AppName} starting in {Environment}", _options.Name, environment.EnvironmentName);
+
+        if (_options.ShowStartupBanner)
+        {
+            ShowBanner();
+        }
+
+        try
+        {
+            await menuRunner.RunAsync(mainMenu);
+        }
+        catch (EndOfStreamException)
+        {
+            logger.LogWarning("Console input ended; exiting.");
+        }
+
+        Console.WriteLine($"Thank you for using {_options.Name}");
+        logger.LogInformation("{AppName} exiting", _options.Name);
     }
 
-    public async Task DoWork()
+    private void ShowBanner()
     {
-        Console.WriteLine("Welcome to the YourProjectNameHere");
+        var lines = new List<string>
+        {
+            $"Environment:     {environment.EnvironmentName}",
+            $"Console logging: {(loggingOptions.ToConsole ? "ON" : "OFF")}",
+            $"File logging:    {(loggingOptions.ToFile ? loggingOptions.FilePath : "OFF")}",
+        };
 
-        await _menu.ShowAsync("Main Menu");
-
-        Console.WriteLine("Thank you for using the YourProjectNameHere");
+        Console.WriteLine(OutputHelpers.BoxedListWithTitle(_options.Name, lines, Math.Max(_options.LineLength, 60)));
+        InputHelpers.WaitForUserInput();
     }
 }

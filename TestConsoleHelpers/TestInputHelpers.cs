@@ -1,5 +1,4 @@
-﻿using ConsoleHelpers;
-using Shouldly;
+using ConsoleHelpers;
 
 namespace TestConsoleHelpers;
 
@@ -193,7 +192,7 @@ public class TestInputHelpers : IDisposable
     [Fact]
     public void GetInputAsString_AllowEmptyTrue_ReturnsEmptyString()
     {
-        SetInput("");
+        SetInput("\n");
         InputHelpers.GetInputAsString("Enter:", allowEmpty: true).ShouldBe(string.Empty);
     }
 
@@ -209,5 +208,63 @@ public class TestInputHelpers : IDisposable
     {
         SetInput("   \nreal value");
         InputHelpers.GetInputAsString("Enter:", allowEmpty: false).ShouldBe("real value");
+    }
+
+    // -------------------------------------------------------------------------
+    // Confirmation
+    // -------------------------------------------------------------------------
+
+    [Fact]
+    public void GetInputAsInt_Confirm_RejectThenAccept_ReturnsConfirmedValue()
+    {
+        SetInput("3\nN\n4\nY");
+        InputHelpers.GetInputAsInt("Enter:", confirm: true).ShouldBe(4);
+    }
+
+    [Fact]
+    public void GetInputAsDouble_Confirm_Accept_ReturnsValue()
+    {
+        SetInput("2.5\ny");
+        InputHelpers.GetInputAsDouble("Enter:", confirm: true).ShouldBe(2.5);
+    }
+
+    [Fact]
+    public void GetInputAsBool_Confirm_RejectThenAccept_ReturnsConfirmedAnswer()
+    {
+        // answer Y, reject it, answer N, accept it
+        SetInput("Y\nN\nN\nY");
+        InputHelpers.GetInputAsBool("Continue?", confirm: true).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void GetInputAsString_Confirm_RejectThenAccept_ReturnsConfirmedValue()
+    {
+        SetInput("Bob\nn\nBrian\ny");
+        InputHelpers.GetInputAsString("Name:", confirm: true).ShouldBe("Brian");
+    }
+
+    // -------------------------------------------------------------------------
+    // End of input
+    // -------------------------------------------------------------------------
+
+    [Fact]
+    public void GetInputAsInt_InputEndsBeforeValidValue_Throws()
+    {
+        SetInput("abc");
+        Should.Throw<EndOfStreamException>(() => InputHelpers.GetInputAsInt("Enter:"));
+    }
+
+    [Fact]
+    public void GetInputAsString_NoInput_Throws()
+    {
+        SetInput(string.Empty);
+        Should.Throw<EndOfStreamException>(() => InputHelpers.GetInputAsString("Enter:"));
+    }
+
+    [Fact]
+    public void WaitForUserInput_NoInput_DoesNotThrow()
+    {
+        SetInput(string.Empty);
+        Should.NotThrow(() => InputHelpers.WaitForUserInput());
     }
 }

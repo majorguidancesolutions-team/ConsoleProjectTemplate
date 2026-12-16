@@ -2,184 +2,123 @@
 
 namespace ConsoleHelpers;
 
-public class OutputHelpers
+/// <summary>
+/// Builds boxed, formatted strings for console output. Methods return strings; they never write to the console.
+/// </summary>
+/// <remarks>
+/// Every line produced is exactly <c>lineLength</c> characters wide, as long as the content fits.
+/// Content longer than <c>lineLength - 3</c> characters is not wrapped and will push the right border out.
+/// </remarks>
+public static class OutputHelpers
 {
-    //Format a string to in a box
-    //*******************************
-    //* SOME STRING HERE            *
-    //*******************************
-    //or
-    //-------------------------------
-    //| SOME STRING HERE            |
-    //-------------------------------
+    /// <summary>
+    /// Wraps a single message in a box. A <c>*</c> border uses <c>*</c> on the sides; any other border uses <c>|</c>.
+    /// </summary>
+    /// <example>
+    /// <code>
+    /// ********************
+    /// * SOME STRING HERE *
+    /// ********************
+    /// </code>
+    /// </example>
     public static string BoxedMessage(string message, char borderChar, int lineLength = 80)
-    {
-        string separatorString = new string(borderChar, lineLength);
+        => BoxedList([message], borderChar, lineLength);
 
-        StringBuilder sb = new StringBuilder();
-        //border top
-        sb.AppendLine(separatorString);
-
-        //left indicator 
-        var borderIndicator = borderChar == '*' ? "*" : "|";
-        sb.Append(borderIndicator);
-        //message + spaces? 
-        var actualDataString = $" {message}".PadRight(lineLength - 2, ' ');
-        sb.Append($"{actualDataString}");
-        //right indicator
-        sb.AppendLine(borderIndicator);
-        //border bottom
-        sb.AppendLine(separatorString);
-        //return the formatted message;
-        return sb.ToString();
-    }
-
-    //output a string to the console in a box with a header
-    //*******************************
-    //* Header goes here            *
-    //*******************************
-    //*-----------------------------*
-    //* SOME STRING HERE            *
-    //*-----------------------------*
-
-    public static string BoxedMessageWithTitle(string title, string message, int lineLength = 80)
-    {
-        string separatorDashes = $"*{new string('-', lineLength - 2)}*";
-        string separatorStars = new string('*', lineLength);
-
-        StringBuilder sb = new StringBuilder();
-
-        sb.Append(BoxedMessage(title, '*'));
-
-        //message top
-        sb.AppendLine(separatorDashes);
-        //message indicator + message + spaces + message indicator
-        var actualDataString = $"* {message}".PadRight(lineLength - 1, ' ');
-        sb.AppendLine($"{actualDataString}*");
-        //message bottom
-        sb.AppendLine(separatorDashes);
-        sb.AppendLine(separatorStars);
-
-        return sb.ToString();
-    }
-
-    //output a string to the console in a box with a header
-    //*******************************
-    //* Header goes here            *
-    //*******************************
-    //*-----------------------------*
-    //* SOME STRING HERE            *
-    //*-----------------------------*
-    //*-----------------------------*
-    //* SOME STRING HERE            *
-    //*-----------------------------*
-    //*-----------------------------*
-    //* SOME STRING HERE            *
-    //*-----------------------------*
-    //*-----------------------------*
-    //* SOME STRING HERE            *
-    //*-----------------------------*
-    //*******************************
-    public static string BoxedArrayWithTitle(string title, string[] items, int lineLength = 80)
-    {
-        string separatorDashes = $"*{new string('-', lineLength - 2)}*";
-        string separatorStars = new string('*', lineLength);
-
-        StringBuilder sb = new StringBuilder();
-
-        sb.Append(BoxedMessage(title, '*'));
-
-        //** each item needs to print here
-        int i = 0;
-        foreach (var item in items)
-        {
-            i++;
-            //message top
-            //sb.AppendLine(separatorDashes);
-            //message indicator + message + spaces + message indicator
-            var actualDataString = $"* {item}".PadRight(lineLength - 1, ' ');
-            sb.AppendLine($"{actualDataString}*");
-            //message bottom
-            if (i < items.Length)
-            {
-                sb.AppendLine(separatorDashes);
-            }
-        }
-
-        //close the box
-        sb.AppendLine(separatorStars);
-
-        return sb.ToString();
-
-    }
-
-
-    //output a list to the console in a box
-    //*******************************
-    //* SOME STRING HERE            *
-    //*******************************
-    //* SOME STRING HERE            *
-    //*******************************
-    //* SOME STRING HERE            *
-    //*******************************
+    /// <summary>
+    /// Wraps a list of strings in a single box, one item per line.
+    /// </summary>
+    /// <example>
+    /// <code>
+    /// ********************
+    /// * FIRST ITEM       *
+    /// * SECOND ITEM      *
+    /// ********************
+    /// </code>
+    /// </example>
     public static string BoxedList(List<string> items, char borderChar, int lineLength = 80)
     {
-        string separatorString = new string(borderChar, lineLength);
-        var borderIndicator = borderChar == '*' ? "*" : "|";
+        var border = new string(borderChar, lineLength);
+        var side = borderChar == '*' ? '*' : '|';
 
-        StringBuilder sb = new StringBuilder();
-        sb.AppendLine(separatorString);
-
+        var sb = new StringBuilder();
+        sb.AppendLine(border);
         foreach (var item in items)
         {
-            sb.Append(borderIndicator);
-            var actualDataString = $" {item}".PadRight(lineLength - 2, ' ');
-            sb.Append(actualDataString);
-            sb.AppendLine(borderIndicator);
+            sb.AppendLine(ContentLine(item, side, lineLength));
         }
-
-        sb.AppendLine(separatorString);
+        sb.AppendLine(border);
         return sb.ToString();
     }
 
-    //output a list to the console in a box with a header
-    //*******************************
-    //* Header goes here            *
-    //*******************************
-    //*-----------------------------*
-    //* SOME STRING HERE            *
-    //*-----------------------------*
-    //* SOME STRING HERE            *
-    //*-----------------------------*
-    //* SOME STRING HERE            *
-    //*-----------------------------*
-    //*-----------------------------*
-    //* SOME STRING HERE            *
-    //*-----------------------------*
-    //*******************************
-    public static string BoxedListWithTitle(string title, List<string> items, int lineLength = 80)
+    /// <summary>
+    /// Renders a title box followed by the message between dashed separators.
+    /// </summary>
+    /// <example>
+    /// <code>
+    /// ********************
+    /// * TITLE            *
+    /// ********************
+    /// *------------------*
+    /// * SOME STRING HERE *
+    /// *------------------*
+    /// ********************
+    /// </code>
+    /// </example>
+    public static string BoxedMessageWithTitle(string title, string message, int lineLength = 80)
     {
-        string separatorDashes = $"*{new string('-', lineLength - 2)}*";
-        string separatorStars = new string('*', lineLength);
+        var dashes = DashSeparator(lineLength);
 
-        StringBuilder sb = new StringBuilder();
-
-        sb.Append(BoxedMessage(title, '*'));
-
-        int i = 0;
-        foreach (var item in items)
-        {
-            i++;
-            var actualDataString = $"* {item}".PadRight(lineLength - 1, ' ');
-            sb.AppendLine($"{actualDataString}*");
-            if (i < items.Count)
-            {
-                sb.AppendLine(separatorDashes);
-            }
-        }
-
-        sb.AppendLine(separatorStars);
+        var sb = new StringBuilder();
+        sb.Append(BoxedMessage(title, '*', lineLength));
+        sb.AppendLine(dashes);
+        sb.AppendLine(ContentLine(message, '*', lineLength));
+        sb.AppendLine(dashes);
+        sb.AppendLine(new string('*', lineLength));
         return sb.ToString();
     }
 
+    /// <summary>
+    /// Renders a title box followed by each item on its own line, separated by dashed lines.
+    /// </summary>
+    /// <example>
+    /// <code>
+    /// ********************
+    /// * TITLE            *
+    /// ********************
+    /// * FIRST ITEM       *
+    /// *------------------*
+    /// * SECOND ITEM      *
+    /// ********************
+    /// </code>
+    /// </example>
+    public static string BoxedArrayWithTitle(string title, string[] items, int lineLength = 80)
+        => BoxedItemsWithTitle(title, items, lineLength);
+
+    /// <inheritdoc cref="BoxedArrayWithTitle"/>
+    public static string BoxedListWithTitle(string title, List<string> items, int lineLength = 80)
+        => BoxedItemsWithTitle(title, items, lineLength);
+
+    private static string BoxedItemsWithTitle(string title, IReadOnlyList<string> items, int lineLength)
+    {
+        var dashes = DashSeparator(lineLength);
+
+        var sb = new StringBuilder();
+        sb.Append(BoxedMessage(title, '*', lineLength));
+        for (var i = 0; i < items.Count; i++)
+        {
+            if (i > 0)
+            {
+                sb.AppendLine(dashes);
+            }
+            sb.AppendLine(ContentLine(items[i], '*', lineLength));
+        }
+        sb.AppendLine(new string('*', lineLength));
+        return sb.ToString();
+    }
+
+    // "* content          *" padded to exactly lineLength (when the content fits).
+    private static string ContentLine(string content, char side, int lineLength)
+        => $"{side}{$" {content}".PadRight(lineLength - 2)}{side}";
+
+    private static string DashSeparator(int lineLength) => $"*{new string('-', lineLength - 2)}*";
 }

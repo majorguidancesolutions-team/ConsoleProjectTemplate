@@ -1,5 +1,4 @@
-﻿using ConsoleHelpers;
-using Shouldly;
+using ConsoleHelpers;
 
 namespace TestConsoleHelpers;
 
@@ -351,6 +350,36 @@ public class TestOutputHelpers
         foreach (var item in items)
         {
             result.ShouldContain(item);
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // Custom line length is honored by every titled box
+    // -------------------------------------------------------------------------
+
+    [Fact]
+    public void BoxedMessageWithTitle_CustomLineLength_AllLinesMatch()
+    {
+        AssertAllLinesHaveLength(OutputHelpers.BoxedMessageWithTitle("Title", "Message", lineLength: 40), 40);
+    }
+
+    [Fact]
+    public void BoxedArrayWithTitle_CustomLineLength_AllLinesMatch()
+    {
+        AssertAllLinesHaveLength(OutputHelpers.BoxedArrayWithTitle("Title", ["A", "B"], lineLength: 40), 40);
+    }
+
+    [Fact]
+    public void BoxedListWithTitle_CustomLineLength_AllLinesMatch()
+    {
+        AssertAllLinesHaveLength(OutputHelpers.BoxedListWithTitle("Title", ["A", "B"], lineLength: 40), 40);
+    }
+
+    private static void AssertAllLinesHaveLength(string result, int expected)
+    {
+        foreach (var line in result.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries))
+        {
+            line.Length.ShouldBe(expected);
         }
     }
 }

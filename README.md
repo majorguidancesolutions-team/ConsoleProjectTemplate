@@ -1,176 +1,183 @@
 # ConsoleProjectTemplate
 
-A reusable .NET 10 console application template with a menu/submenu navigation system and a `ConsoleHelpers` library for formatted output and validated user input.
+A reusable .NET 11 console application template for demo projects. It includes a menu system that discovers demos automatically, the Generic Host (configuration, DI, Serilog), and a `ConsoleHelpers` library for formatted output and validated input.
+
+---
+
+## Quick Start
+
+```bash
+dotnet run --project ConsoleAppProject     # run the app
+dotnet test                                # run all tests
+```
+
+Requires the .NET 11 SDK (pinned in `global.json`).
+
+---
+
+## Using as a `dotnet new` Template
+
+Install this folder as a template once (run the command again after pulling changes):
+
+```bash
+dotnet new install C:\path\to\ConsoleProjectTemplate
+```
+
+Then create a new demo solution:
+
+```bash
+dotnet new demo-console -n PetStoreDemo --title "Pet Store Demo"
+```
+
+| Option | Effect |
+|---|---|
+| `-n`, `--name` | Replaces `ConsoleAppProject` everywhere: folders, files, namespaces, the solution, the test project (`TestPetStoreDemo`). Also creates a folder with that name. |
+| `--title` | Display name in `appsettings.json` (default `Console Demo`). |
+
+Each generated project gets fresh GUIDs, including its own `UserSecretsId`, so demos never share secrets. `bin/`, `obj/`, `.git/`, `.vs/` and `logs/` are excluded. The template definition is in `.template.config/template.json`.
+
+Uninstall with `dotnet new uninstall C:\path\to\ConsoleProjectTemplate`.
+
+---
+
+## Adding a New Demo
+
+1. Create a folder under `ConsoleAppProject/Demos/` (copying `Demos/TemplateFeatures` is a good start).
+2. Add a class that extends `DemoMenu`:
+
+    ```csharp
+    public sealed class MyDemoMenu(MyDemo demo) : DemoMenu
+    {
+        public override string Title => "My Demo";
+
+        public override IEnumerable<MenuItem> GetItems() =>
+        [
+            new("Do something", demo.DoSomething),          // void method
+            new("Do something async", demo.DoSomethingAsync), // Task-returning method
+        ];
+    }
+    ```
+
+3. If the menu depends on your own classes (like `MyDemo` above), register them in `ServiceRegistration.AddApplicationServices`.
+
+That's it. The menu is registered with DI and added to the main menu automatically. You don't need to edit any switch statements or the main menu.
+
+**Things handled for you:**
+
+- The **Exit** / **Back** option is appended automatically.
+- After an action runs, the user is prompted to press Enter before the menu redraws.
+- An exception thrown by an action is logged and shown, and the menu keeps running.
+- Use `Order` to control position on the main menu (lower first, then alphabetical).
+
+**Submenus:** create a class extending `Menu` (not `DemoMenu`), inject it into the parent menu, and add `new MenuItem(subMenu)` to the parent's items. See `TemplateFeaturesSubMenu`.
 
 ---
 
 ## Solution Structure
 
 ```
-ConsoleAppProject/      # Runnable console application
-ConsoleHelpers/         # Reusable helpers library
-TestConsoleHelpers/     # xUnit tests for ConsoleHelpers
-Directory.Build.props   # Centralized NuGet package versions
+ConsoleAppProject/
+  Program.cs                 # Host setup: configuration + Serilog
+  ServiceRegistration.cs     # DI registration (menus are discovered automatically)
+  Application.cs             # Startup banner, runs the main menu
+  Configuration/             # Strongly typed options (AppOptions, LoggingOptions)
+  Menus/                     # Menu framework (Menu, DemoMenu, MenuItem, MenuRunner, MainMenu)
+  Demos/
+    ConsoleHelpersDemo/      # Demonstrates the ConsoleHelpers library
+    TemplateFeatures/        # Async, configuration, logging, errors, submenus
+ConsoleHelpers/              # Reusable helpers library (no dependencies)
+TestConsoleAppProject/       # Tests for menus and DI wiring
+TestConsoleHelpers/          # Tests for ConsoleHelpers
+Directory.Build.props        # Shared project settings (target framework, nullable, etc.)
+Directory.Packages.props     # Central NuGet package versions
+global.json                  # SDK pin + Microsoft.Testing.Platform opt-in
 ```
 
 ---
 
-## ConsoleAppProject
+## Configuration
 
-### Startup (`Program.cs`)
+Configuration sources, from lowest to highest priority:
 
-The entry point builds a .NET Generic Host with:
+1. `appsettings.json`
+2. `appsettings.{Environment}.json`
+3. User secrets (Development only)
+4. Environment variables (use `__` as the separator, e.g. `App__Name`)
+5. Command-line arguments
 
-- **Serilog** for structured logging (opt-in via environment variables)
-- **`appsettings.json`** + environment-specific overrides + user secrets + environment variables for configuration
-- **Dependency Injection** registering `Application` as a transient service
+The environment comes from `DOTNET_ENVIRONMENT` and defaults to `Production`. Running from Visual Studio or with `dotnet run` uses `Properties/launchSettings.json`, which sets `Development`.
 
-Logging is controlled by two environment variables before the host is built:
+### `App` section (`AppOptions`)
 
-| Variable | Values | Effect |
+| Setting | Default | Effect |
 |---|---|---|
-| `LOG_TO_CONSOLE` | `true` / `false` | Adds a Serilog console sink |
-| `LOG_TO_FILE` | `true` / `false` | Writes logs to `C:\Logs\` |
+| `Name` | `Console Project Template` | Shown in the banner and goodbye message |
+| `LineLength` | `40` | Width of menus |
+| `ShowStartupBanner` | `true` | Show the environment/logging banner at startup |
 
-The active environment is read from `DOTNET_ENVIRONMENT`. A startup banner is printed showing the current environment, logging state, and log file path before the application loop starts.
+### `AppLogging` section (`LoggingOptions`)
 
-### Application (`Application.cs`)
+| Setting | Default | Effect |
+|---|---|---|
+| `ToConsole` | `false` | Write log events to the console (interleaves with menus) |
+| `ToFile` | `false` (`true` in Development) | Write to `{Directory}/log-{timestamp}.txt`, one file per run |
+| `Directory` | `logs` | Log folder, relative to the current directory |
 
-`Application` is the top-level orchestrator. It is constructed with `IConfiguration` and `ILogger<Application>` via DI. Its `DoWork()` method launches the `MainMenu` and returns control when the user exits.
+Examples: `AppLogging__ToConsole=true`, or `dotnet run -- --AppLogging:ToFile=true`.
 
-`Application.LINE_LENGTH` (default `40`) is the shared line-width constant used by menus and output formatting throughout the project.
+Minimum log levels and any extra Serilog sinks go in the standard `Serilog` section (read via `Serilog.Settings.Configuration`). The default level is `Information` (`Debug` in Development).
+
+Inject `IOptions<AppOptions>` (or `IConfiguration` for anything else) into a demo to read settings.
 
 ---
 
 ## Menu System
 
-### How It Works
-
-The menu system is built on three layers:
-
 ```
-IAsyncDemo (interface)
-    └── BaseMenu (abstract class)
-            ├── MainMenu
-            └── ConsoleHelpersDemonstrationsMenu
+Menu (abstract)            Title, Prompt, GetItems()
+ ├── DemoMenu (abstract)   + Order; every subclass appears on the main menu
+ │    ├── ConsoleHelpersDemoMenu
+ │    └── TemplateFeaturesDemoMenu
+ ├── MainMenu              lists all DemoMenus
+ └── TemplateFeaturesSubMenu
 ```
 
-#### `IAsyncDemo`
-
-Defines the contract every menu must implement:
-
-```csharp
-List<string> MenuOptions();           // returns the list of option labels
-Task ShowAsync(string title);         // runs the menu loop
-Task<bool> HandleMenuChoiceAsync(int choice); // executes the selected option
-```
-
-#### `BaseMenu`
-
-The shared base class providing the reusable `ShowAsync` loop. It:
-
-1. Clears the screen
-2. Builds the formatted menu string via `MenuGenerator`
-3. Calls `InputHelpers.GetInputAsInt` with `min: 1`, `max: MenuOptions().Count`, and `confirm: true` to get a validated, confirmed selection
-4. Passes the choice to `HandleMenuChoiceAsync`
-5. Repeats until `HandleMenuChoiceAsync` returns `false`
-
-`ShowAsync` is **not** virtual — subclasses cannot override the loop, only the options and logic.
-
-#### `MenuGenerator`
-
-A static helper that builds the formatted menu string:
-
-```
-****************************************
-Main Menu
-****************************************
-* Please select an operation
-----------------------------------------
-1] Console Helpers Demo
-2] Exit
-****************************************
-```
-
-Accepts either a `string[]` or `List<string>` for menu options.
-
-#### Adding a New Menu
-
-1. Create a class that extends `BaseMenu`
-2. Override `MenuOptions()` to return the list of option labels as strings
-3. Override `HandleMenuChoiceAsync(int choice)` with a `switch` for each option; return `true` to stay in the menu, `false` to exit
-4. In the parent menu's `HandleMenuChoiceAsync`, add a new `case` that instantiates and calls `ShowAsync` on the new menu
-
-Example skeleton:
-
-```csharp
-public class MyMenu : BaseMenu
-{
-    public override List<string> MenuOptions() => new List<string>
-    {
-        "Do Something",
-        "Exit"
-    };
-
-    public override async Task<bool> HandleMenuChoiceAsync(int choice)
-    {
-        switch (choice)
-        {
-            case 1:
-                // do work
-                break;
-            default:
-                return false;
-        }
-        Console.WriteLine("Press any key to continue...");
-        Console.ReadKey();
-        return true;
-    }
-}
-```
-
-### Current Menu Tree
-
-```
-MainMenu
-└── ConsoleHelpersDemonstrationsMenu
-        ├── Show Formatted Messages   → DemonstrateConsoleHelpers.ShowFormattedMessages()
-        └── Show Input Helpers        → DemonstrateConsoleHelpers.ShowInputHelpers()
-```
+- **`Menu`** only *describes* its items. It doesn't draw anything or read input.
+- **`MenuItem`** is either an action (`Action` or `Func<Task>`) or a submenu.
+- **`MenuRunner`** draws the menu with `MenuGenerator`, reads the choice with `InputHelpers.GetInputAsInt`, runs the item, and repeats until Exit/Back.
+- **`ServiceRegistration.AddMenus`** scans the assembly and registers every concrete `Menu` (and every `DemoMenu` as a `DemoMenu`).
 
 ---
 
 ## ConsoleHelpers Library
 
-A separate class library (`ConsoleHelpers.csproj`) with no external dependencies beyond the .NET runtime. It provides two static helper classes.
+A class library with no external dependencies. It has two static classes.
 
 ### `InputHelpers`
 
-All methods loop until the user provides valid input, printing error guidance on each invalid attempt.
+Every method re-prompts until the input is valid. If the input stream ends (for example, piped input runs out), the method throws `EndOfStreamException` instead of looping forever. The app catches this and exits cleanly.
 
 | Method | Description |
 |---|---|
-| `GetInputAsDouble(prompt, min, max, confirm)` | Reads a `double` within `[min, max]`. Re-prompts on non-numeric or out-of-range input. |
-| `GetInputAsInt(prompt, min, max, confirm)` | Reads an `int` within `[min, max]`. Re-prompts on non-integer or out-of-range input. |
-| `GetInputAsBool(prompt, confirm)` | Reads a Y/N response (case-insensitive, matches any string starting with `y` or `n`). Returns `true` for Y. |
-| `GetInputAsString(prompt, confirm, allowEmpty)` | Reads a string. When `allowEmpty: false`, re-prompts on empty/whitespace. |
-| `WaitForUserInput()` | Prints "Press any key to continue..." and calls `Console.ReadKey()`. |
+| `GetInputAsDouble(prompt, min, max, confirm)` | Reads a `double` within `[min, max]`. |
+| `GetInputAsInt(prompt, min, max, confirm)` | Reads an `int` within `[min, max]`. |
+| `GetInputAsBool(prompt, confirm)` | Reads Y/N (any input starting with `y`/`n`, case-insensitive). Returns `true` for Y. |
+| `GetInputAsString(prompt, confirm, allowEmpty)` | Reads a string. With `allowEmpty: false`, re-prompts on empty or whitespace input. |
+| `WaitForUserInput(message)` | Prints "Press Enter to continue..." and waits for Enter. |
 
-All four reading methods accept an optional `confirm` parameter. When `true`, the user is shown their input and asked to confirm via `GetInputAsBool` before the value is accepted.
+When `confirm` is `true`, the user sees their input and must confirm it (Y/N) before it's accepted.
 
 ### `OutputHelpers`
 
-All methods return a formatted `string` (they do not write to the console directly).
+All methods return a `string`. They don't write to the console. Each line is exactly `lineLength` wide (default `80`) unless the content is longer, because content isn't wrapped.
 
 | Method | Description |
 |---|---|
-| `BoxedMessage(message, borderChar, lineLength)` | Wraps a single message in a box. `*` borders use `*` as side indicators; any other char uses `\|`. |
-| `BoxedMessageWithTitle(title, message, lineLength)` | Renders a title box followed by a dashed inner box containing the message. |
-| `BoxedArrayWithTitle(title, items[], lineLength)` | Renders a title box followed by each array item in its own row, separated by dashed lines. |
-| `BoxedList(items, borderChar, lineLength)` | Renders a list of strings inside a bordered box, each item on its own line. |
-| `BoxedListWithTitle(title, items, lineLength)` | Renders a title box followed by each list item separated by dashed lines. |
-
-All methods default to `lineLength: 80`. Example output for `BoxedMessage("Hello", '*')`:
+| `BoxedMessage(message, borderChar, lineLength)` | A single message in a box. A `*` border uses `*` sides; any other border uses `\|`. |
+| `BoxedList(items, borderChar, lineLength)` | A list in one box, one item per line. |
+| `BoxedMessageWithTitle(title, message, lineLength)` | A title box, then the message between dashed lines. |
+| `BoxedArrayWithTitle(title, items[], lineLength)` | A title box, then the items separated by dashed lines. |
+| `BoxedListWithTitle(title, items, lineLength)` | Same as above, for a `List<string>`. |
 
 ```
 ********************************************************************************
@@ -180,15 +187,17 @@ All methods default to `lineLength: 80`. Example output for `BoxedMessage("Hello
 
 ---
 
-## Tests (`TestConsoleHelpers`)
+## Tests
 
-xUnit tests using **Shouldly** assertions cover both helper classes.
+The tests use xUnit v3 with Shouldly and run on **Microsoft.Testing.Platform** (`global.json` opts `dotnet test` into it).
 
-- **`TestInputHelpers`** — uses `Console.SetIn` to inject simulated input sequences, testing valid input, invalid-then-valid retry flows, boundary values, and confirm behavior.
-- **`TestOutputHelpers`** — tests all five `OutputHelpers` methods for correct border characters, line lengths, content presence, separator placement, and custom `lineLength` support.
+- **`TestConsoleHelpers`** covers input parsing, ranges, retries, confirmation, end of input, and the box formatting and line lengths of output.
+- **`TestConsoleAppProject`** covers menu navigation (actions, async, submenus, Back/Exit, error handling), menu rendering, and that DI resolves everything and discovers every demo.
 
-Run all tests:
+Tests that redirect `Console.In`/`Out` derive from `ConsoleTestBase` and use `[Collection(ConsoleCollection.Name)]` so they never run in parallel with other tests.
 
 ```bash
-dotnet test TestConsoleHelpers
+dotnet test                                   # all tests
+dotnet test --project TestConsoleHelpers      # one project
+dotnet test --coverage                        # with code coverage
 ```
