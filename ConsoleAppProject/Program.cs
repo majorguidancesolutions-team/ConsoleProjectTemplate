@@ -10,32 +10,63 @@ public class Program
 {
     public static async Task Main(string[] args)
     {
-        // Configuration sources, in override order: appsettings.json, appsettings.{Environment}.json,
-        // user secrets (Development only), environment variables, command-line args.
-        var builder = Host.CreateApplicationBuilder(args);
+        // The builder loads configuration in this order (later sources override earlier ones):
+        // appsettings.json, appsettings.{Environment}.json, user secrets (Development only),
+        // environment variables, and command-line arguments.
+        HostApplicationBuilder builder = Host.CreateApplicationBuilder(args);
 
-        var logging = builder.Configuration.GetSection(LoggingOptions.SectionName).Get<LoggingOptions>() ?? new();
-        logging.FilePath = Path.GetFullPath(Path.Combine(logging.Directory, $"log-{DateTime.Now:yyyyMMdd-HHmmss}.txt"));
+        LoggingOptions loggingOptions = ReadLoggingOptions(builder.Configuration);
+        Log.Logger = CreateLogger(builder.Configuration, loggingOptions);
 
-        builder.Services.AddSingleton(logging);
-        builder.Services.AddSerilog(config =>
+        try
         {
-            config.ReadFrom.Configuration(builder.Configuration);
+            builder.Services.AddSerilog();
+            builder.Services.AddSingleton(loggingOptions);
+            ServiceRegistration.AddApplicationServices(builder.Services, builder.Configuration);
 
-            if (logging.ToConsole)
-            {
-                config.WriteTo.Console();
-            }
+            using IHost host = builder.Build();
 
-            if (logging.ToFile)
-            {
-                config.WriteTo.File(logging.FilePath);
-            }
-        });
+            Application app = host.Services.GetRequiredService<Application>();
+            await app.RunAsync();
+        }
+        finally
+        {
+            // Make sure every log message is written before the program ends.
+            Log.CloseAndFlush();
+        }
+    }
 
-        builder.Services.AddApplicationServices(builder.Configuration);
+    private static LoggingOptions ReadLoggingOptions(IConfiguration configuration)
+    {
+        IConfigurationSection section = configuration.GetSection(LoggingOptions.SectionName);
+        LoggingOptions? options = section.Get<LoggingOptions>();
+        if (options == null)
+        {
+            options = new LoggingOptions();
+        }
 
-        using var host = builder.Build();
-        await host.Services.GetRequiredService<Application>().RunAsync();
+        string fileName = "log-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".txt";
+        options.FilePath = Path.GetFullPath(Path.Combine(options.Directory, fileName));
+        return options;
+    }
+
+    private static Serilog.ILogger CreateLogger(IConfiguration configuration, LoggingOptions options)
+    {
+        LoggerConfiguration loggerConfig = new LoggerConfiguration();
+
+        // Minimum levels (and any extra sinks) come from the "Serilog" section of appsettings.json.
+        loggerConfig.ReadFrom.Configuration(configuration);
+
+        if (options.ToConsole)
+        {
+            loggerConfig.WriteTo.Console();
+        }
+
+        if (options.ToFile)
+        {
+            loggerConfig.WriteTo.File(options.FilePath);
+        }
+
+        return loggerConfig.CreateLogger();
     }
 }

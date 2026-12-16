@@ -1,33 +1,48 @@
 namespace ConsoleAppProject.Menus;
 
 /// <summary>
-/// One menu choice: either an action to run or a submenu to open.
+/// One choice on a menu. A menu item does exactly one of these things when chosen:
+/// runs a method, runs an async method, or opens a submenu.
 /// </summary>
-public sealed class MenuItem
+public class MenuItem
 {
-    /// <summary>Runs <paramref name="action"/>, then pauses so the user can read the output.</summary>
-    public MenuItem(string label, Action action)
-        : this(label, () => { action(); return Task.CompletedTask; })
-    {
-    }
-
-    /// <summary>Awaits <paramref name="action"/>, then pauses so the user can read the output.</summary>
-    public MenuItem(string label, Func<Task> action)
+    /// <summary>
+    /// A choice that runs a method. Pass the method name without parentheses,
+    /// for example <c>new MenuItem("Say hello", SayHello)</c>.
+    /// </summary>
+    public MenuItem(string label, Action methodToRun)
     {
         Label = label;
-        Action = action;
+        MethodToRun = methodToRun;
     }
 
-    /// <summary>Opens <paramref name="submenu"/>, using its title as the label unless one is given.</summary>
-    public MenuItem(Menu submenu, string? label = null)
+    /// <summary>
+    /// A choice that runs an async method (one that returns <see cref="Task"/>).
+    /// </summary>
+    public MenuItem(string label, Func<Task> asyncMethodToRun)
     {
-        Label = label ?? submenu.Title;
+        Label = label;
+        AsyncMethodToRun = asyncMethodToRun;
+    }
+
+    /// <summary>
+    /// A choice that opens another menu. The submenu's title is used as the label.
+    /// </summary>
+    public MenuItem(Menu submenu)
+    {
+        Label = submenu.Title;
         Submenu = submenu;
     }
 
+    /// <summary>The text shown on the menu.</summary>
     public string Label { get; }
 
-    public Func<Task>? Action { get; }
+    /// <summary>The method to run, or null if this item does something else.</summary>
+    public Action? MethodToRun { get; }
 
+    /// <summary>The async method to run, or null if this item does something else.</summary>
+    public Func<Task>? AsyncMethodToRun { get; }
+
+    /// <summary>The menu to open, or null if this item does something else.</summary>
     public Menu? Submenu { get; }
 }

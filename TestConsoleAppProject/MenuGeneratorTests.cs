@@ -7,7 +7,9 @@ public class MenuGeneratorTests
     [Fact]
     public void GenerateMenu_NumbersOptionsFromOne()
     {
-        var menu = MenuGenerator.GenerateMenu("Title", "Pick", ["First", "Second"], 30);
+        List<string> options = new List<string> { "First", "Second" };
+
+        string menu = MenuGenerator.GenerateMenu("Title", "Pick", options, 30);
 
         menu.ShouldContain("1] First");
         menu.ShouldContain("2] Second");
@@ -19,11 +21,16 @@ public class MenuGeneratorTests
     [InlineData(80)]
     public void GenerateMenu_AllBordersUseLineLength(int lineLength)
     {
-        var lines = MenuGenerator.GenerateMenu("Title", "Pick", ["Only"], lineLength)
-            .Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+        List<string> options = new List<string> { "Only" };
 
-        lines.Where(l => l.All(c => c is '*' or '-'))
-             .ShouldAllBe(l => l.Length == lineLength);
-        lines[^1].ShouldBe(new string('*', lineLength));
+        string menu = MenuGenerator.GenerateMenu("Title", "Pick", options, lineLength);
+        string[] lines = menu.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+
+        string stars = new string('*', lineLength);
+        string dashes = new string('-', lineLength);
+        lines[0].ShouldBe(stars);
+        lines[2].ShouldBe(stars);
+        lines[4].ShouldBe(dashes);
+        lines[lines.Length - 1].ShouldBe(stars);
     }
 }

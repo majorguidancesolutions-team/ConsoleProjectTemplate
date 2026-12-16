@@ -7,7 +7,7 @@ using Microsoft.Extensions.Options;
 
 namespace ConsoleAppProject;
 
-public sealed class Application
+public class Application
 {
     private readonly MainMenu _mainMenu;
     private readonly MenuRunner _menuRunner;
@@ -46,6 +46,7 @@ public sealed class Application
         }
         catch (EndOfStreamException)
         {
+            // The input stream ran out (for example, piped input). Exit normally.
             _logger.LogWarning("Console input ended; exiting.");
         }
 
@@ -55,14 +56,25 @@ public sealed class Application
 
     private void ShowBanner()
     {
-        var lines = new List<string>
+        string consoleLogging = "OFF";
+        if (_loggingOptions.ToConsole)
         {
-            $"Environment:     {_environment.EnvironmentName}",
-            $"Console logging: {(_loggingOptions.ToConsole ? "ON" : "OFF")}",
-            $"File logging:    {(_loggingOptions.ToFile ? _loggingOptions.FilePath : "OFF")}",
-        };
+            consoleLogging = "ON";
+        }
 
-        Console.WriteLine(OutputHelpers.BoxedListWithTitle(_options.Name, lines, Math.Max(_options.LineLength, 60)));
+        string fileLogging = "OFF";
+        if (_loggingOptions.ToFile)
+        {
+            fileLogging = _loggingOptions.FilePath;
+        }
+
+        List<string> lines = new List<string>();
+        lines.Add($"Environment:     {_environment.EnvironmentName}");
+        lines.Add($"Console logging: {consoleLogging}");
+        lines.Add($"File logging:    {fileLogging}");
+
+        int width = Math.Max(_options.LineLength, 60);
+        Console.WriteLine(OutputHelpers.BoxedListWithTitle(_options.Name, lines, width));
         InputHelpers.WaitForUserInput();
     }
 }

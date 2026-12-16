@@ -7,7 +7,7 @@ namespace ConsoleAppProject.Configuration;
 /// <remarks>
 /// Minimum levels and any extra sinks can also be set in the standard "Serilog" section.
 /// </remarks>
-public sealed class LoggingOptions
+public class LoggingOptions
 {
     public const string SectionName = "AppLogging";
 

@@ -3,7 +3,7 @@ namespace ConsoleAppProject.Configuration;
 /// <summary>
 /// General application settings, bound from the "App" configuration section.
 /// </summary>
-public sealed class AppOptions
+public class AppOptions
 {
     public const string SectionName = "App";
 

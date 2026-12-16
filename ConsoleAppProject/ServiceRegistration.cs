@@ -10,42 +10,48 @@ namespace ConsoleAppProject;
 public static class ServiceRegistration
 {
     /// <summary>
-    /// Registers everything the application needs except logging (which the host configures).
+    /// Registers every class the application needs with dependency injection (logging is set up in Program).
     /// </summary>
-    public static IServiceCollection AddApplicationServices(this IServiceCollection services, IConfiguration configuration)
+    public static void AddApplicationServices(IServiceCollection services, IConfiguration configuration)
     {
+        // Settings from the "App" section of appsettings.json
         services.Configure<AppOptions>(configuration.GetSection(AppOptions.SectionName));
 
         services.AddSingleton<Application>();
-        services.AddMenus(typeof(ServiceRegistration).Assembly);
+        services.AddSingleton<MenuRunner>();
+        AddAllMenus(services);
 
-        // Register the services your demos depend on here.
+        // Register the classes your demos depend on here.
         services.AddTransient<ConsoleHelpersDemo>();
-
-        return services;
     }
 
     /// <summary>
-    /// Registers the <see cref="MenuRunner"/> and every concrete <see cref="Menu"/> in the assembly.
-    /// Each <see cref="DemoMenu"/> is also registered as a <see cref="DemoMenu"/> so it shows on the main menu.
+    /// Finds every menu class in this project and registers it, so new menus work without editing this file.
+    /// Every <see cref="DemoMenu"/> is also registered as a <see cref="DemoMenu"/> so the main menu can list it.
     /// </summary>
-    public static IServiceCollection AddMenus(this IServiceCollection services, Assembly assembly)
+    /// <remarks>
+    /// This uses reflection (code that inspects other code). You don't need to change it to add a demo.
+    /// </remarks>
+    private static void AddAllMenus(IServiceCollection services)
     {
-        services.AddSingleton<MenuRunner>();
+        Assembly thisProject = typeof(ServiceRegistration).Assembly;
 
-        var menuTypes = assembly.GetTypes()
-            .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(Menu).IsAssignableFrom(t));
-
-        foreach (var type in menuTypes)
+        foreach (Type type in thisProject.GetTypes())
         {
+            bool isMenu = typeof(Menu).IsAssignableFrom(type);
+            bool canBeCreated = type.IsClass && !type.IsAbstract;
+            if (!isMenu || !canBeCreated)
+            {
+                continue;
+            }
+
             services.AddTransient(type);
 
-            if (typeof(DemoMenu).IsAssignableFrom(type))
+            bool isDemoMenu = typeof(DemoMenu).IsAssignableFrom(type);
+            if (isDemoMenu)
             {
-                services.AddTransient(sp => (DemoMenu)sp.GetRequiredService(type));
+                services.AddTransient(typeof(DemoMenu), type);
             }
         }
-
-        return services;
     }
 }

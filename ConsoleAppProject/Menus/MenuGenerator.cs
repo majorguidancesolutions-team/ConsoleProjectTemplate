@@ -19,19 +19,21 @@ public static class MenuGenerator
     /// ****************************************
     /// </code>
     /// </example>
-    public static string GenerateMenu(string header, string prompt, IReadOnlyList<string> options, int lineLength)
+    public static string GenerateMenu(string header, string prompt, List<string> options, int lineLength)
     {
-        var stars = new string('*', lineLength);
+        string stars = new string('*', lineLength);
+        string dashes = new string('-', lineLength);
 
-        var sb = new StringBuilder();
+        StringBuilder sb = new StringBuilder();
         sb.AppendLine(stars);
         sb.AppendLine(header);
         sb.AppendLine(stars);
         sb.AppendLine($"* {prompt}");
-        sb.AppendLine(new string('-', lineLength));
-        for (var i = 0; i < options.Count; i++)
+        sb.AppendLine(dashes);
+        for (int i = 0; i < options.Count; i++)
         {
-            sb.AppendLine($"{i + 1}] {options[i]}");
+            int optionNumber = i + 1;
+            sb.AppendLine($"{optionNumber}] {options[i]}");
         }
         sb.AppendLine(stars);
         return sb.ToString();

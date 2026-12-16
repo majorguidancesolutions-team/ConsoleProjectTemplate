@@ -1,12 +1,11 @@
 using ConsoleAppProject;
 using ConsoleAppProject.Configuration;
-using ConsoleAppProject.Demos.ConsoleHelpersDemo;
-using ConsoleAppProject.Demos.TemplateFeatures;
 using ConsoleAppProject.Menus;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Hosting.Internal;
+using Microsoft.Extensions.Options;
 
 namespace TestConsoleAppProject;
 
@@ -14,45 +13,53 @@ public class ServiceRegistrationTests
 {
     private static ServiceProvider BuildProvider()
     {
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { ["App:LineLength"] = "50" })
-            .Build();
+        Dictionary<string, string?> settings = new Dictionary<string, string?>();
+        settings.Add("App:LineLength", "50");
+        IConfiguration configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
 
-        var services = new ServiceCollection();
+        ServiceCollection services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton<IConfiguration>(configuration);
         services.AddSingleton<IHostEnvironment>(new HostingEnvironment { EnvironmentName = "Test" });
         services.AddSingleton(new LoggingOptions());
-        services.AddApplicationServices(configuration);
+        ServiceRegistration.AddApplicationServices(services, configuration);
 
-        return services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
+        ServiceProviderOptions options = new ServiceProviderOptions();
+        options.ValidateOnBuild = true;
+        options.ValidateScopes = true;
+        return services.BuildServiceProvider(options);
     }
 
     [Fact]
     public void AllServicesResolve()
     {
-        using var provider = BuildProvider();
+        using ServiceProvider provider = BuildProvider();
 
-        provider.GetRequiredService<Application>().ShouldNotBeNull();
+        Application app = provider.GetRequiredService<Application>();
+
+        app.ShouldNotBeNull();
     }
 
     [Fact]
-    public void EveryDemoMenu_IsDiscoveredAndShownOnMainMenu()
+    public void EveryDemoMenu_IsShownOnMainMenu_InOrder()
     {
-        using var provider = BuildProvider();
+        using ServiceProvider provider = BuildProvider();
 
-        var labels = provider.GetRequiredService<MainMenu>().GetItems().Select(i => i.Label).ToList();
+        MainMenu mainMenu = provider.GetRequiredService<MainMenu>();
+        List<MenuItem> items = mainMenu.GetItems();
 
-        labels.ShouldBe(["Console Helpers", "Template Features"]);   // ordered by DemoMenu.Order
-        provider.GetServices<DemoMenu>().Select(d => d.GetType())
-            .ShouldBe([typeof(ConsoleHelpersDemoMenu), typeof(TemplateFeaturesDemoMenu)], ignoreOrder: true);
+        items.Count.ShouldBe(2);
+        items[0].Label.ShouldBe("Console Helpers");     // Order = 1
+        items[1].Label.ShouldBe("Template Features");   // Order = 100
     }
 
     [Fact]
-    public void AppOptions_AreBoundFromConfiguration()
+    public void AppOptions_AreReadFromConfiguration()
     {
-        using var provider = BuildProvider();
+        using ServiceProvider provider = BuildProvider();
 
-        provider.GetRequiredService<Microsoft.Extensions.Options.IOptions<AppOptions>>().Value.LineLength.ShouldBe(50);
+        IOptions<AppOptions> options = provider.GetRequiredService<IOptions<AppOptions>>();
+
+        options.Value.LineLength.ShouldBe(50);
     }
 }

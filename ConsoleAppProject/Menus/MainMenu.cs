@@ -1,21 +1,45 @@
 namespace ConsoleAppProject.Menus;
 
 /// <summary>
-/// The top-level menu: one entry per registered <see cref="DemoMenu"/>. You shouldn't need to edit this.
+/// The top-level menu. It shows one choice for every <see cref="DemoMenu"/> in the project,
+/// so you don't need to edit this file when you add a demo.
 /// </summary>
-public sealed class MainMenu : Menu
+public class MainMenu : Menu
 {
-    private readonly IEnumerable<DemoMenu> _demos;
+    private readonly List<DemoMenu> _demos;
 
     public MainMenu(IEnumerable<DemoMenu> demos)
     {
-        _demos = demos;
+        _demos = new List<DemoMenu>(demos);
+        _demos.Sort(CompareDemos);
     }
 
-    public override string Title => "Main Menu";
+    public override string Title
+    {
+        get
+        {
+            return "Main Menu";
+        }
+    }
 
-    public override IEnumerable<MenuItem> GetItems() =>
-        _demos.OrderBy(d => d.Order)
-             .ThenBy(d => d.Title, StringComparer.OrdinalIgnoreCase)
-             .Select(d => new MenuItem(d));
+    public override List<MenuItem> GetItems()
+    {
+        List<MenuItem> items = new List<MenuItem>();
+        foreach (DemoMenu demo in _demos)
+        {
+            items.Add(new MenuItem(demo));
+        }
+        return items;
+    }
+
+    // Sorts by Order first, then alphabetically by Title.
+    private static int CompareDemos(DemoMenu first, DemoMenu second)
+    {
+        int result = first.Order.CompareTo(second.Order);
+        if (result == 0)
+        {
+            result = string.Compare(first.Title, second.Title, StringComparison.OrdinalIgnoreCase);
+        }
+        return result;
+    }
 }

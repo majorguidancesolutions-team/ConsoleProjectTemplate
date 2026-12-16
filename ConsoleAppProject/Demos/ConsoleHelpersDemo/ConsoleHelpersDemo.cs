@@ -4,7 +4,7 @@ using Microsoft.Extensions.Options;
 
 namespace ConsoleAppProject.Demos.ConsoleHelpersDemo;
 
-public sealed class ConsoleHelpersDemo
+public class ConsoleHelpersDemo
 {
     private readonly int _lineLength;
 
@@ -15,37 +15,56 @@ public sealed class ConsoleHelpersDemo
 
     public void ShowFormattedMessages()
     {
-        var name = InputHelpers.GetInputAsString("What is your name?");
+        string name = InputHelpers.GetInputAsString("What is your name?");
         Console.WriteLine(OutputHelpers.BoxedMessage(name, '*'));
         Console.WriteLine(OutputHelpers.BoxedMessage(name, '-'));
 
         // Messages longer than the box are not wrapped: this one pushes the right border out.
-        var tooLong = "Learning C# is like discovering a secret superpower. Each class, method, and interface unlocks new worlds. Stick with it, have fun, and watch your coding skills level up!";
+        string tooLong = "Learning C# is like discovering a secret superpower. Each class, method, and interface unlocks new worlds. Stick with it, have fun, and watch your coding skills level up!";
         Console.WriteLine(OutputHelpers.BoxedMessage(tooLong, '-'));
 
         Console.WriteLine(new string('~', _lineLength));
         Console.WriteLine(OutputHelpers.BoxedMessageWithTitle("Welcome", name));
-        Console.WriteLine(OutputHelpers.BoxedListWithTitle("Things to try", ["Boxed messages", "Titled boxes", "Lists"], _lineLength));
+
+        List<string> thingsToTry = new List<string>();
+        thingsToTry.Add("Boxed messages");
+        thingsToTry.Add("Titled boxes");
+        thingsToTry.Add("Lists");
+        Console.WriteLine(OutputHelpers.BoxedListWithTitle("Things to try", thingsToTry, _lineLength));
     }
 
     public void ShowInputHelpers()
     {
-        var constant = InputHelpers.GetInputAsDouble("Please enter your favorite constant", min: 0, max: 100, confirm: true);
+        double constant = InputHelpers.GetInputAsDouble("Please enter your favorite constant", 0, 100, true);
         Console.WriteLine($"You entered {constant}");
 
-        var guess = InputHelpers.GetInputAsInt("Guess a number between 1 and 7", min: 1, max: 7, confirm: true);
+        int guess = InputHelpers.GetInputAsInt("Guess a number between 1 and 7", 1, 7, true);
         Console.WriteLine($"You guessed {guess}");
 
-        var keepGoing = InputHelpers.GetInputAsBool("Would you like to continue?", confirm: true);
-        Console.WriteLine($"Continue: {(keepGoing ? "yes" : "no")}");
+        bool keepGoing = InputHelpers.GetInputAsBool("Would you like to continue?", true);
+        if (keepGoing)
+        {
+            Console.WriteLine("Continue: yes");
+        }
+        else
+        {
+            Console.WriteLine("Continue: no");
+        }
 
-        var best = InputHelpers.GetInputAsBool("Is C# the best language?");
-        Console.WriteLine($"C# is the best: {(best ? "yes" : "no")}");
+        bool isBest = InputHelpers.GetInputAsBool("Is C# the best language?");
+        if (isBest)
+        {
+            Console.WriteLine("C# is the best: yes");
+        }
+        else
+        {
+            Console.WriteLine("C# is the best: no");
+        }
 
-        var name = InputHelpers.GetInputAsString("What is your name?", allowEmpty: false);
+        string name = InputHelpers.GetInputAsString("What is your name?", false, false);
         Console.WriteLine($"Hello {name}!");
 
-        var confirmedName = InputHelpers.GetInputAsString("Enter your name again", confirm: true);
+        string confirmedName = InputHelpers.GetInputAsString("Enter your name again", true);
         Console.WriteLine($"Hello again {confirmedName}!");
     }
 }

@@ -1,22 +1,40 @@
 namespace TestConsoleAppProject;
 
 /// <summary>
-/// Redirects the console for the duration of a test: feed input with <see cref="SetInput"/>,
-/// inspect what was written with <see cref="Output"/>.
-/// Subclasses must be marked <c>[Collection(ConsoleCollection.Name)]</c>.
+/// Redirects the console during a test: give it input with SetInput, and check what was printed with Output.
+/// Classes that inherit from this must be marked [Collection(ConsoleCollection.Name)].
 /// </summary>
 public abstract class ConsoleTestBase : IDisposable
 {
-    private readonly TextReader _originalIn = Console.In;
-    private readonly TextWriter _originalOut = Console.Out;
-    private readonly StringWriter _output = new();
+    private readonly TextReader _originalIn;
+    private readonly TextWriter _originalOut;
+    private readonly StringWriter _output;
 
-    protected ConsoleTestBase() => Console.SetOut(_output);
+    protected ConsoleTestBase()
+    {
+        _originalIn = Console.In;
+        _originalOut = Console.Out;
+        _output = new StringWriter();
+        Console.SetOut(_output);
+    }
 
-    protected string Output => _output.ToString();
+    /// <summary>Everything written to the console so far.</summary>
+    protected string Output
+    {
+        get
+        {
+            return _output.ToString();
+        }
+    }
 
-    protected static void SetInput(params string[] lines) =>
-        Console.SetIn(new StringReader(string.Join(Environment.NewLine, lines)));
+    /// <summary>
+    /// Sets what the user "types". Each argument is one line, for example SetInput("1", "", "2").
+    /// </summary>
+    protected static void SetInput(params string[] lines)
+    {
+        string allInput = string.Join(Environment.NewLine, lines);
+        Console.SetIn(new StringReader(allInput));
+    }
 
     public void Dispose()
     {
@@ -24,13 +42,4 @@ public abstract class ConsoleTestBase : IDisposable
         Console.SetOut(_originalOut);
         GC.SuppressFinalize(this);
     }
-}
-
-/// <summary>
-/// Console.In/Out are process-wide, so tests that redirect them must never run alongside other tests.
-/// </summary>
-[CollectionDefinition(Name, DisableParallelization = true)]
-public sealed class ConsoleCollection
-{
-    public const string Name = "Console";
 }

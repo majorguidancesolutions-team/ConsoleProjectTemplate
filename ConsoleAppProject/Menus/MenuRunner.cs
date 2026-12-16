@@ -6,9 +6,9 @@ using Microsoft.Extensions.Options;
 namespace ConsoleAppProject.Menus;
 
 /// <summary>
-/// Displays menus and runs the chosen items until the user picks Exit (top level) or Back (submenus).
+/// Displays a menu and runs the chosen items until the user picks Exit (main menu) or Back (submenus).
 /// </summary>
-public sealed class MenuRunner
+public class MenuRunner
 {
     private readonly AppOptions _options;
     private readonly ILogger<MenuRunner> _logger;
@@ -19,49 +19,80 @@ public sealed class MenuRunner
         _logger = logger;
     }
 
-    public Task RunAsync(Menu menu) => RunAsync(menu, isRoot: true);
-
-    private async Task RunAsync(Menu menu, bool isRoot)
+    /// <summary>
+    /// Shows <paramref name="menu"/> as the top-level menu, with "Exit" as the last option.
+    /// </summary>
+    public async Task RunAsync(Menu menu)
     {
-        while (true)
+        await ShowMenuAsync(menu, "Exit");
+    }
+
+    private async Task ShowMenuAsync(Menu menu, string lastOptionLabel)
+    {
+        bool keepGoing = true;
+        while (keepGoing)
         {
-            var items = menu.GetItems().ToList();
-            var labels = items.Select(i => i.Label).Append(isRoot ? "Exit" : "Back").ToList();
+            List<MenuItem> items = menu.GetItems();
+
+            // Build the list of labels, then add Exit/Back as the last option.
+            List<string> labels = new List<string>();
+            foreach (MenuItem item in items)
+            {
+                labels.Add(item.Label);
+            }
+            labels.Add(lastOptionLabel);
 
             ClearScreen();
-            var menuText = MenuGenerator.GenerateMenu(menu.Title, menu.Prompt, labels, _options.LineLength);
-            var choice = InputHelpers.GetInputAsInt(menuText, min: 1, max: labels.Count);
+            string menuText = MenuGenerator.GenerateMenu(menu.Title, menu.Prompt, labels, _options.LineLength);
+            int choice = InputHelpers.GetInputAsInt(menuText, min: 1, max: labels.Count);
 
             if (choice == labels.Count)
             {
-                return;
+                // The user picked Exit/Back.
+                keepGoing = false;
             }
-
-            var item = items[choice - 1];
-            if (item.Submenu is not null)
+            else
             {
-                await RunAsync(item.Submenu, isRoot: false);
-                continue;
+                MenuItem chosenItem = items[choice - 1];
+                await RunItemAsync(menu, chosenItem);
             }
-
-            await RunItemAsync(menu, item);
-            InputHelpers.WaitForUserInput();
         }
     }
 
     private async Task RunItemAsync(Menu menu, MenuItem item)
     {
+        if (item.Submenu != null)
+        {
+            // Submenus get "Back" instead of "Exit". No pause needed when coming back.
+            await ShowMenuAsync(item.Submenu, "Back");
+            return;
+        }
+
         _logger.LogDebug("Running {Menu} > {Item}", menu.Title, item.Label);
         try
         {
-            await item.Action!();
+            if (item.AsyncMethodToRun != null)
+            {
+                await item.AsyncMethodToRun();
+            }
+            else if (item.MethodToRun != null)
+            {
+                item.MethodToRun();
+            }
         }
-        catch (Exception ex) when (ex is not EndOfStreamException)
+        catch (EndOfStreamException)
         {
-            // A failing demo shouldn't take down the whole app.
+            // Input has run out; let Application end the program.
+            throw;
+        }
+        catch (Exception ex)
+        {
+            // A demo that fails shouldn't crash the whole app: report it and return to the menu.
             _logger.LogError(ex, "{Menu} > {Item} failed", menu.Title, item.Label);
             Console.WriteLine($"An error occurred: {ex.Message}");
         }
+
+        InputHelpers.WaitForUserInput();
     }
 
     private static void ClearScreen()
@@ -77,7 +108,7 @@ public sealed class MenuRunner
         }
         catch (IOException)
         {
-            // No real console attached (e.g. some IDE output windows).
+            // Some windows (for example, certain IDE output panes) can't be cleared. Just keep going.
         }
     }
 }

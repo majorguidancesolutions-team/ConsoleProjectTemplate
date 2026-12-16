@@ -1,28 +1,27 @@
 namespace ConsoleAppProject.Menus;
 
 /// <summary>
-/// A screen of choices. Menus only describe their items; <see cref="MenuRunner"/> displays them,
-/// reads the user's choice, runs it, and adds the Back/Exit option automatically.
+/// A screen of choices. A menu only lists its items; the <see cref="MenuRunner"/> displays them,
+/// reads the user's choice, runs it, and adds the Back/Exit option for you.
 /// </summary>
 /// <remarks>
-/// Every concrete subclass is registered with DI automatically, so it can take constructor dependencies
-/// and can itself be injected into another menu to be used as a submenu.
+/// Every menu class is registered with dependency injection automatically, so a menu can take
+/// other classes in its constructor, including another menu to use as a submenu.
 /// </remarks>
 public abstract class Menu
 {
+    /// <summary>The heading shown at the top of the menu.</summary>
     public abstract string Title { get; }
 
-    public virtual string Prompt => "Please select an option";
+    /// <summary>The instruction shown under the heading.</summary>
+    public virtual string Prompt
+    {
+        get
+        {
+            return "Please select an option";
+        }
+    }
 
-    /// <summary>Called each time the menu is displayed, so items may change between visits.</summary>
-    public abstract IEnumerable<MenuItem> GetItems();
-}
-
-/// <summary>
-/// A top-level demo. Every concrete <see cref="DemoMenu"/> appears on the main menu automatically.
-/// </summary>
-public abstract class DemoMenu : Menu
-{
-    /// <summary>Sort order on the main menu (lower first, then by title).</summary>
-    public virtual int Order => 0;
+    /// <summary>Returns the choices to show. Called every time the menu is displayed.</summary>
+    public abstract List<MenuItem> GetItems();
 }

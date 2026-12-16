@@ -46,7 +46,7 @@ Uninstall with `dotnet new uninstall C:\path\to\ConsoleProjectTemplate`.
 2. Add a class that extends `DemoMenu`:
 
     ```csharp
-    public sealed class MyDemoMenu : DemoMenu
+    public class MyDemoMenu : DemoMenu
     {
         private readonly MyDemo _demo;
 
@@ -55,13 +55,22 @@ Uninstall with `dotnet new uninstall C:\path\to\ConsoleProjectTemplate`.
             _demo = demo;
         }
 
-        public override string Title => "My Demo";
+        public override string Title
+        {
+            get
+            {
+                return "My Demo";
+            }
+        }
 
-        public override IEnumerable<MenuItem> GetItems() =>
-        [
-            new("Do something", _demo.DoSomething),          // void method
-            new("Do something async", _demo.DoSomethingAsync), // Task-returning method
-        ];
+        public override List<MenuItem> GetItems()
+        {
+            // Pass the method name without parentheses: the menu calls it when the user picks that option.
+            List<MenuItem> items = new List<MenuItem>();
+            items.Add(new MenuItem("Do something", _demo.DoSomething));             // a void method
+            items.Add(new MenuItem("Do something async", _demo.DoSomethingAsync));  // a method that returns Task
+            return items;
+        }
     }
     ```
 
@@ -72,11 +81,26 @@ That's it. The menu is registered with DI and added to the main menu automatical
 **Things handled for you:**
 
 - The **Exit** / **Back** option is appended automatically.
-- After an action runs, the user is prompted to press Enter before the menu redraws.
-- An exception thrown by an action is logged and shown, and the menu keeps running.
+- After an item runs, the user is prompted to press Enter before the menu redraws.
+- An exception thrown by a menu item is logged and shown, and the menu keeps running.
 - Use `Order` to control position on the main menu (lower first, then alphabetical).
 
-**Submenus:** create a class extending `Menu` (not `DemoMenu`), inject it into the parent menu, and add `new MenuItem(subMenu)` to the parent's items. See `TemplateFeaturesSubMenu`.
+**Submenus:** create a class that inherits from `Menu` (not `DemoMenu`), take it as a constructor parameter in the parent menu, and add `new MenuItem(_subMenu)` to the parent's items. See `TemplateFeaturesSubMenu`.
+
+---
+
+## Code Style
+
+This template is used to teach entry-level programming, so the code is written to be read by beginners:
+
+- An explicit `Program` class with `static Main` (no top-level statements).
+- Classes declare `private readonly` fields and a normal constructor (no primary constructors).
+- Methods and properties have full bodies with braces and `return` (no `=>` expression bodies).
+- Types are written out: `List<MenuItem> items = new List<MenuItem>();` (no `var`, `new()` or `[ ... ]` shorthand in app code).
+- Plain `foreach`/`for` loops and `if`/`else` instead of LINQ, `?:` chains, `??` or pattern matching.
+- Named methods instead of inline lambdas, and one class per file.
+
+Please keep new code in the same style.
 
 ---
 
@@ -88,7 +112,7 @@ ConsoleAppProject/
   ServiceRegistration.cs     # DI registration (menus are discovered automatically)
   Application.cs             # Startup banner, runs the main menu
   Configuration/             # Strongly typed options (AppOptions, LoggingOptions)
-  Menus/                     # Menu framework (Menu, DemoMenu, MenuItem, MenuRunner, MainMenu)
+  Menus/                     # Menu framework (Menu, DemoMenu, MenuItem, MenuRunner, MainMenu, MenuGenerator)
   Demos/
     ConsoleHelpersDemo/      # Demonstrates the ConsoleHelpers library
     TemplateFeatures/        # Async, configuration, logging, errors, submenus
@@ -134,7 +158,7 @@ Examples: `AppLogging__ToConsole=true`, or `dotnet run -- --AppLogging:ToFile=tr
 
 Minimum log levels and any extra Serilog sinks go in the standard `Serilog` section (read via `Serilog.Settings.Configuration`). The default level is `Information` (`Debug` in Development).
 
-Inject `IOptions<AppOptions>` (or `IConfiguration` for anything else) into a demo to read settings.
+To read settings in a demo, add an `IOptions<AppOptions>` (or `IConfiguration` for anything else) parameter to its constructor.
 
 ---
 
@@ -150,9 +174,9 @@ Menu (abstract)            Title, Prompt, GetItems()
 ```
 
 - **`Menu`** only *describes* its items. It doesn't draw anything or read input.
-- **`MenuItem`** is either an action (`Action` or `Func<Task>`) or a submenu.
+- **`MenuItem`** is one choice. It runs a method, runs an async method, or opens a submenu, depending on which constructor you use.
 - **`MenuRunner`** draws the menu with `MenuGenerator`, reads the choice with `InputHelpers.GetInputAsInt`, runs the item, and repeats until Exit/Back.
-- **`ServiceRegistration.AddMenus`** scans the assembly and registers every concrete `Menu` (and every `DemoMenu` as a `DemoMenu`).
+- **`ServiceRegistration`** finds every menu class in the project and registers it, so you never edit it to add a menu. The one exception: classes your demos depend on (like `ConsoleHelpersDemo`) are registered by hand in `AddApplicationServices`.
 
 ---
 

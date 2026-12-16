@@ -1,14 +1,11 @@
-﻿using System.Globalization;
-using System.Numerics;
-
-namespace ConsoleHelpers;
+﻿namespace ConsoleHelpers;
 
 /// <summary>
-/// Prompts the user for typed, validated input. Every method re-prompts until the input is valid.
+/// Asks the user for input and keeps asking until the input is valid.
 /// </summary>
 /// <remarks>
-/// If the input stream ends (for example, redirected input runs out) an <see cref="EndOfStreamException"/>
-/// is thrown instead of looping forever.
+/// If the input runs out (for example, when input is piped in from a file) these methods throw an
+/// <see cref="EndOfStreamException"/> instead of asking forever.
 /// </remarks>
 public static class InputHelpers
 {
@@ -16,55 +13,115 @@ public static class InputHelpers
     /// Gets a double from the user.
     /// </summary>
     /// <param name="prompt">The question to ask the user.</param>
-    /// <param name="min">Inclusive minimum value [defaults to double.MinValue].</param>
-    /// <param name="max">Inclusive maximum value [defaults to double.MaxValue].</param>
+    /// <param name="min">Smallest value allowed [defaults to double.MinValue].</param>
+    /// <param name="max">Largest value allowed [defaults to double.MaxValue].</param>
     /// <param name="confirm">Ask the user to confirm their input.</param>
-    /// <returns>A valid double in the range.</returns>
+    /// <returns>A valid double between min and max.</returns>
     public static double GetInputAsDouble(string prompt,
                                           double min = double.MinValue,
                                           double max = double.MaxValue,
                                           bool confirm = false)
-        => GetInputAsNumber(prompt, min, max, confirm, "Please enter a valid number");
+    {
+        while (true)
+        {
+            string input = ReadLine(prompt);
+
+            double result;
+            if (!double.TryParse(input, out result))
+            {
+                Console.WriteLine("Please enter a valid number");
+                continue;
+            }
+
+            if (result < min || result > max)
+            {
+                Console.WriteLine($"Please enter a value between {min} and {max}");
+                continue;
+            }
+
+            if (!confirm)
+            {
+                return result;
+            }
+
+            if (ConfirmInput(result.ToString()))
+            {
+                return result;
+            }
+        }
+    }
 
     /// <summary>
     /// Gets an integer from the user.
     /// </summary>
     /// <param name="prompt">The question to ask the user.</param>
-    /// <param name="min">Inclusive minimum value [defaults to int.MinValue].</param>
-    /// <param name="max">Inclusive maximum value [defaults to int.MaxValue].</param>
+    /// <param name="min">Smallest value allowed [defaults to int.MinValue].</param>
+    /// <param name="max">Largest value allowed [defaults to int.MaxValue].</param>
     /// <param name="confirm">Ask the user to confirm their input.</param>
-    /// <returns>A valid integer in the range.</returns>
+    /// <returns>A valid integer between min and max.</returns>
     public static int GetInputAsInt(string prompt,
                                     int min = int.MinValue,
                                     int max = int.MaxValue,
                                     bool confirm = false)
-        => GetInputAsNumber(prompt, min, max, confirm, "Please enter a valid integer");
+    {
+        while (true)
+        {
+            string input = ReadLine(prompt);
+
+            int result;
+            if (!int.TryParse(input, out result))
+            {
+                Console.WriteLine("Please enter a valid integer");
+                continue;
+            }
+
+            if (result < min || result > max)
+            {
+                Console.WriteLine($"Please enter a value between {min} and {max}");
+                continue;
+            }
+
+            if (!confirm)
+            {
+                return result;
+            }
+
+            if (ConfirmInput(result.ToString()))
+            {
+                return result;
+            }
+        }
+    }
 
     /// <summary>
-    /// Gets a yes/no answer from the user. Any input starting with "y" or "n" (case-insensitive) is accepted.
+    /// Gets a yes/no answer from the user. Anything starting with "y" or "n" (upper or lower case) is accepted.
     /// </summary>
     /// <param name="prompt">The question to ask the user.</param>
     /// <param name="confirm">Ask the user to confirm their input.</param>
-    /// <returns><c>true</c> for yes, <c>false</c> for no.</returns>
+    /// <returns>true for yes, false for no.</returns>
     public static bool GetInputAsBool(string prompt, bool confirm = false)
     {
         while (true)
         {
-            var input = ReadLine($"{prompt} (Y/N)").Trim();
+            string input = ReadLine($"{prompt} (Y/N)").Trim();
 
-            bool? answer = input.StartsWith('y') || input.StartsWith('Y') ? true
-                         : input.StartsWith('n') || input.StartsWith('N') ? false
-                         : null;
+            bool saidYes = input.StartsWith("y", StringComparison.OrdinalIgnoreCase);
+            bool saidNo = input.StartsWith("n", StringComparison.OrdinalIgnoreCase);
 
-            if (answer is null)
+            if (!saidYes && !saidNo)
             {
                 Console.WriteLine("Please enter Y or N");
                 continue;
             }
 
-            if (!confirm || Confirm(input))
+            if (!confirm)
             {
-                return answer.Value;
+                return saidYes;
+            }
+
+            if (ConfirmInput(input))
+            {
+                return saidYes;
             }
         }
     }
@@ -74,13 +131,13 @@ public static class InputHelpers
     /// </summary>
     /// <param name="prompt">The question to ask the user.</param>
     /// <param name="confirm">Ask the user to confirm their input.</param>
-    /// <param name="allowEmpty">Allow empty or whitespace input [defaults to true].</param>
-    /// <returns>The string the user entered (and confirmed, if requested).</returns>
+    /// <param name="allowEmpty">Allow empty or blank input [defaults to true].</param>
+    /// <returns>The string the user entered.</returns>
     public static string GetInputAsString(string prompt, bool confirm = false, bool allowEmpty = true)
     {
         while (true)
         {
-            var input = ReadLine(prompt);
+            string input = ReadLine(prompt);
 
             if (!allowEmpty && string.IsNullOrWhiteSpace(input))
             {
@@ -88,7 +145,12 @@ public static class InputHelpers
                 continue;
             }
 
-            if (!confirm || Confirm(input))
+            if (!confirm)
+            {
+                return input;
+            }
+
+            if (ConfirmInput(input))
             {
                 return input;
             }
@@ -99,47 +161,29 @@ public static class InputHelpers
     /// Pauses until the user presses Enter.
     /// </summary>
     /// <remarks>
-    /// Uses <see cref="Console.ReadLine"/> rather than <see cref="Console.ReadKey()"/> so it also works with
-    /// redirected input (tests, piped scripts). Reaching end of input simply continues.
+    /// Uses Console.ReadLine instead of Console.ReadKey so it also works when input is piped in (and in tests).
     /// </remarks>
-    public static void WaitForUserInput(string message = "Press Enter to continue...")
+    public static void WaitForUserInput()
     {
-        Console.WriteLine(message);
+        Console.WriteLine("Press Enter to continue...");
         Console.ReadLine();
     }
 
-    private static T GetInputAsNumber<T>(string prompt, T min, T max, bool confirm, string invalidMessage)
-        where T : INumber<T>
+    // Asks "You entered X, is this correct? (Y/N)" and returns the answer.
+    private static bool ConfirmInput(string value)
     {
-        while (true)
-        {
-            var input = ReadLine(prompt);
-
-            if (!T.TryParse(input, CultureInfo.CurrentCulture, out var result))
-            {
-                Console.WriteLine(invalidMessage);
-                continue;
-            }
-
-            if (result < min || result > max)
-            {
-                Console.WriteLine($"Please enter a value between {min} and {max}");
-                continue;
-            }
-
-            if (!confirm || Confirm(result))
-            {
-                return result;
-            }
-        }
+        return GetInputAsBool($"You entered {value}, is this correct?");
     }
 
-    private static bool Confirm(object? value) => GetInputAsBool($"You entered {value}, is this correct?");
-
+    // Shows the prompt and reads one line. Throws if there is no more input, so callers never loop forever.
     private static string ReadLine(string prompt)
     {
         Console.WriteLine(prompt);
-        return Console.ReadLine()
-            ?? throw new EndOfStreamException("Console input ended before a valid value was entered.");
+        string? input = Console.ReadLine();
+        if (input == null)
+        {
+            throw new EndOfStreamException("Console input ended before a valid value was entered.");
+        }
+        return input;
     }
 }

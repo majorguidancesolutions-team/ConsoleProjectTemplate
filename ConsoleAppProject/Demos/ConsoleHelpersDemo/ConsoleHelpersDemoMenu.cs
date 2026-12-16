@@ -2,7 +2,7 @@ using ConsoleAppProject.Menus;
 
 namespace ConsoleAppProject.Demos.ConsoleHelpersDemo;
 
-public sealed class ConsoleHelpersDemoMenu : DemoMenu
+public class ConsoleHelpersDemoMenu : DemoMenu
 {
     private readonly ConsoleHelpersDemo _demo;
 
@@ -11,13 +11,28 @@ public sealed class ConsoleHelpersDemoMenu : DemoMenu
         _demo = demo;
     }
 
-    public override string Title => "Console Helpers";
+    public override string Title
+    {
+        get
+        {
+            return "Console Helpers";
+        }
+    }
 
-    public override int Order => 1;
+    public override int Order
+    {
+        get
+        {
+            return 1;
+        }
+    }
 
-    public override IEnumerable<MenuItem> GetItems() =>
-    [
-        new("Show Formatted Messages", _demo.ShowFormattedMessages),
-        new("Show Input Helpers", _demo.ShowInputHelpers),
-    ];
+    public override List<MenuItem> GetItems()
+    {
+        // Pass the method name without parentheses: the menu calls it when the user picks that option.
+        List<MenuItem> items = new List<MenuItem>();
+        items.Add(new MenuItem("Show Formatted Messages", _demo.ShowFormattedMessages));
+        items.Add(new MenuItem("Show Input Helpers", _demo.ShowInputHelpers));
+        return items;
+    }
 }
